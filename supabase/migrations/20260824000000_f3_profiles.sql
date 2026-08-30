@@ -8,7 +8,7 @@
 -- trigger would never fire there.
 
 -- profiles: one row per auth.users; auto-created by trigger on signup.
-create table public.profiles (
+create table if not exists public.profiles (
   id uuid primary key references auth.users(id) on delete cascade,
   display_name text null,
   avatar_url text null,
@@ -21,6 +21,9 @@ alter table public.profiles enable row level security;
 
 -- RLS: users can read and update their own row. Insert is reserved
 -- for the trigger (security definer) so client cannot spoof profiles.
+drop policy if exists "users read own profile" on public.profiles;
+drop policy if exists "users update own profile" on public.profiles;
+
 create policy "users read own profile"
   on public.profiles for select
   using (auth.uid() = id);
@@ -46,6 +49,8 @@ begin
   return new;
 end;
 $$;
+
+drop trigger if exists on_auth_user_created on auth.users;
 
 create trigger on_auth_user_created
   after insert on auth.users

@@ -8,7 +8,7 @@
 -- stay empty after this migration), so the trigger would never fire
 -- there. See commit 60fa6545 (F3 fix) for the full explanation.
 
-create table public.tanks (
+create table if not exists public.tanks (
   id uuid primary key default gen_random_uuid(),
   owner_id uuid not null unique references auth.users(id) on delete cascade,
   decoration_settings jsonb not null default '{}'::jsonb,
@@ -18,6 +18,10 @@ create table public.tanks (
 alter table public.tanks enable row level security;
 
 -- RLS: a user can only see / modify their own tank.
+drop policy if exists "users read own tank" on public.tanks;
+drop policy if exists "users insert own tank" on public.tanks;
+drop policy if exists "users update own tank" on public.tanks;
+
 create policy "users read own tank"
   on public.tanks for select
   using (auth.uid() = owner_id);
@@ -50,6 +54,8 @@ begin
 end;
 $$;
 
+drop trigger if exists on_auth_user_created_tank on auth.users;
+
 create trigger on_auth_user_created_tank
   after insert on auth.users
   for each row execute function public.handle_new_user_tank();
@@ -57,4 +63,17 @@ create trigger on_auth_user_created_tank
 -- Realtime: add the table to the supabase_realtime publication so
 -- the Flutter `tankStreamProvider` actually receives row updates.
 -- Without this, the stream would never fire (no error, just silence).
-alter publication supabase_realtime add table public.tanks;
+do $$
+begin
+  if not exists (
+    select 1
+    from pg_publication_rel publication_relation
+    join pg_publication publication
+      on publication.oid = publication_relation.prpubid
+    where publication.pubname = 'supabase_realtime'
+      and publication_relation.prrelid = 'public.tanks'::regclass
+  ) then
+    execute 'alter publication supabase_realtime add table public.tanks';
+  end if;
+end;
+$$;
