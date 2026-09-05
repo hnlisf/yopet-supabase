@@ -32,19 +32,23 @@ on conflict (code) do update set
   behavior_hint = excluded.behavior_hint;
 
 -- ============================================================
--- fish_species (8 curated rows)
+-- fish_species (12 approved preset silhouettes)
 -- ============================================================
 insert into public.fish_species
   (id, common_name_zh, common_name_en, scientific_name, asset_base_path, preferred_temp_min, preferred_temp_max, growth_days_to_juvenile, growth_days_to_adult)
 values
   ('goldfish', '金鱼',   'Goldfish',       'Carassius auratus',         'assets/fish/goldfish/', 18.0, 28.0,  7, 21),
   ('guppy',    '孔雀鱼', 'Guppy',          'Poecilia reticulata',       'assets/fish/guppy/',    22.0, 28.0,  7, 21),
-  ('tropical', '热带鱼', 'Tropical fish',  'Paracheirodon innesi',      'assets/fish/tropical/', 24.0, 28.0,  7, 21),
   ('betta',    '斗鱼',   'Betta',          'Betta splendens',           'assets/fish/betta/',    24.0, 30.0,  7, 21),
-  ('koi',      '锦鲤',   'Koi',            'Cyprinus rubrofuscus',      'assets/fish/koi/',      16.0, 28.0, 14, 42),
-  ('puffer',   '河豚',   'Puffer',         'Tetraodon nigroviridis',    'assets/fish/puffer/',   24.0, 28.0, 14, 42),
   ('angel',    '神仙鱼', 'Angelfish',      'Pterophyllum scalare',      'assets/fish/angel/',    24.0, 30.0, 14, 42),
-  ('tetra',    '灯科鱼', 'Tetra',          'Paracheirodon axelrodi',    'assets/fish/tetra/',    22.0, 28.0,  7, 21)
+  ('koi',      '锦鲤',   'Koi',            'Cyprinus rubrofuscus',      'assets/fish/koi/',      16.0, 28.0, 14, 42),
+  ('discus',   '七彩神仙', 'Discus',       'Symphysodon aequifasciatus','assets/fish/discus/',   26.0, 30.0, 14, 42),
+  ('neon',     '霓虹灯鱼', 'Neon tetra',   'Paracheirodon innesi',      'assets/fish/neon/',     22.0, 28.0,  7, 21),
+  ('zebra',    '斑马鱼', 'Zebrafish',      'Danio rerio',               'assets/fish/zebra/',    20.0, 28.0,  7, 21),
+  ('swordtail','剑尾鱼', 'Swordtail',      'Xiphophorus hellerii',      'assets/fish/swordtail/',22.0, 28.0,  7, 21),
+  ('molly',    '玛丽鱼', 'Molly',          'Poecilia sphenops',         'assets/fish/molly/',    22.0, 28.0,  7, 21),
+  ('barb',     '虎皮鱼', 'Tiger barb',     'Puntigrus tetrazona',       'assets/fish/barb/',     22.0, 28.0,  7, 21),
+  ('cory',     '鼠鱼',   'Corydoras',      'Corydoras paleatus',        'assets/fish/cory/',     20.0, 26.0,  7, 21)
 on conflict (id) do update set
   common_name_zh = excluded.common_name_zh,
   common_name_en = excluded.common_name_en,
@@ -56,47 +60,75 @@ on conflict (id) do update set
   growth_days_to_adult = excluded.growth_days_to_adult;
 
 -- ============================================================
--- fish_variants (3-4 per species, 26 total)
+-- Remove three early catalogue placeholders that were replaced by approved
+-- silhouettes. This stays harmless on a fresh database and keeps a re-seeded
+-- development database aligned with the Flutter catalogue.
+delete from public.fish_species where id in ('tropical', 'puffer', 'tetra');
+
+-- fish_variants (3 colour treatments per species, 36 total)
 -- ============================================================
 insert into public.fish_variants
   (id, species_id, variant_label, color_hex, asset_filename)
 values
   -- goldfish
-  ('goldfish_classic', 'goldfish', '经典金', '#E6A23C', 'goldfish_classic.png'),
-  ('goldfish_red',    'goldfish', '红帽',   '#C0392B', 'goldfish_red.png'),
-  ('goldfish_calico',  'goldfish', '五花',   '#D4A574', 'goldfish_calico.png'),
+  ('goldfish_classic', 'goldfish', '暖阳',   '#F49A4A', 'base.png'),
+  ('goldfish_coral',   'goldfish', '珊瑚',   '#E8756F', 'base.png'),
+  ('goldfish_moon',    'goldfish', '月光',   '#E7C77E', 'base.png'),
   -- guppy
-  ('guppy_classic',    'guppy',    '经典',   '#5BA8B5', 'guppy_classic.png'),
-  ('guppy_sunset',     'guppy',    '日落',   '#D4A574', 'guppy_sunset.png'),
-  ('guppy_blue',       'guppy',    '蓝调',   '#3A7BD5', 'guppy_blue.png'),
-  ('guppy_green',      'guppy',    '青绿',   '#7E9B7E', 'guppy_green.png'),
-  -- tropical (neon tetra)
-  ('tropical_neon',    'tropical', '霓虹',   '#5BA8B5', 'tropical_neon.png'),
-  ('tropical_black',   'tropical', '黑裙',   '#1A2733', 'tropical_black.png'),
-  ('tropical_red',     'tropical', '红衣',   '#C0392B', 'tropical_red.png'),
+  ('guppy_lagoon',     'guppy',    '潟湖',   '#59B8C5', 'base.png'),
+  ('guppy_sunset',     'guppy',    '日落',   '#F08A65', 'base.png'),
+  ('guppy_violet',     'guppy',    '鸢尾',   '#9D83C8', 'base.png'),
   -- betta
-  ('betta_red',        'betta',    '红斗',   '#C0392B', 'betta_red.png'),
-  ('betta_blue',       'betta',    '蓝斗',   '#3A7BD5', 'betta_blue.png'),
-  ('betta_butterfly',  'betta',    '蝶尾',   '#D4A574', 'betta_butterfly.png'),
-  ('betta_crown',      'betta',    '冠尾',   '#7E9B7E', 'betta_crown.png'),
-  -- koi
-  ('koi_kohaku',       'koi',      '红白',   '#E8EEF2', 'koi_kohaku.png'),
-  ('koi_sanke',        'koi',      '三色',   '#1A2733', 'koi_sanke.png'),
-  ('koi_showa',        'koi',      '昭和',   '#0E1620', 'koi_showa.png'),
-  -- puffer
-  ('puffer_green',     'puffer',   '绿河豚', '#7E9B7E', 'puffer_green.png'),
-  ('puffer_figure8',   'puffer',   '八字',   '#D4A574', 'puffer_figure8.png'),
-  ('puffer_dwarf',     'puffer',   '迷你',   '#5BA8B5', 'puffer_dwarf.png'),
+  ('betta_coral',      'betta',    '珊瑚',   '#E86F74', 'base.png'),
+  ('betta_cobalt',     'betta',    '钴蓝',   '#477EBE', 'base.png'),
+  ('betta_violet',     'betta',    '暮紫',   '#9773B9', 'base.png'),
   -- angel
-  ('angel_silver',     'angel',    '银',     '#E8EEF2', 'angel_silver.png'),
-  ('angel_marble',     'angel',    '大理石', '#8A9BA8', 'angel_marble.png'),
-  ('angel_koi',        'angel',    '云石',   '#D4A574', 'angel_koi.png'),
-  -- tetra
-  ('tetra_neon',       'tetra',    '霓虹',   '#5BA8B5', 'tetra_neon.png'),
-  ('tetra_cardinal',   'tetra',    '红衣',   '#C0392B', 'tetra_cardinal.png'),
-  ('tetra_glow',       'tetra',    '日光',   '#D4A574', 'tetra_glow.png')
+  ('angel_silver',     'angel',    '银雾',   '#BBC9D0', 'base.png'),
+  ('angel_gold',       'angel',    '浅金',   '#E4BE72', 'base.png'),
+  ('angel_blue',       'angel',    '远海',   '#5F9EB7', 'base.png'),
+  -- koi
+  ('koi_kohaku',       'koi',      '红白',   '#E26F5B', 'base.png'),
+  ('koi_sanke',        'koi',      '墨橙',   '#C68158', 'base.png'),
+  ('koi_ochiba',       'koi',      '落叶',   '#A78C66', 'base.png'),
+  -- discus
+  ('discus_sunrise',   'discus',   '朝霞',   '#E98B65', 'base.png'),
+  ('discus_ocean',     'discus',   '海蓝',   '#559BB8', 'base.png'),
+  ('discus_rose',      'discus',   '玫瑰',   '#D77D93', 'base.png'),
+  -- neon tetra
+  ('neon_cyan',        'neon',     '青霓',   '#55C2C7', 'base.png'),
+  ('neon_red',         'neon',     '赤霓',   '#DF6B6E', 'base.png'),
+  ('neon_lime',        'neon',     '青柠',   '#8EBC72', 'base.png'),
+  -- zebrafish
+  ('zebra_blue',       'zebra',    '水蓝',   '#65A9C4', 'base.png'),
+  ('zebra_gold',       'zebra',    '麦金',   '#D9AF62', 'base.png'),
+  ('zebra_mint',       'zebra',    '薄荷',   '#71B59B', 'base.png'),
+  -- swordtail
+  ('swordtail_coral',  'swordtail','珊瑚',   '#E87969', 'base.png'),
+  ('swordtail_amber',  'swordtail','琥珀',   '#D99B52', 'base.png'),
+  ('swordtail_blue',   'swordtail','晴蓝',   '#5D9DBD', 'base.png'),
+  -- molly
+  ('molly_ink',        'molly',    '墨蓝',   '#496979', 'base.png'),
+  ('molly_peach',      'molly',    '蜜桃',   '#E79A7D', 'base.png'),
+  ('molly_mint',       'molly',    '青芽',   '#75AD91', 'base.png'),
+  -- tiger barb
+  ('barb_honey',       'barb',     '蜂蜜',   '#DDA65E', 'base.png'),
+  ('barb_coral',       'barb',     '赤陶',   '#CE775D', 'base.png'),
+  ('barb_green',       'barb',     '苔绿',   '#789B75', 'base.png'),
+  -- corydoras
+  ('cory_sand',        'cory',     '细沙',   '#BFA579', 'base.png'),
+  ('cory_silver',      'cory',     '银灰',   '#9BAEB5', 'base.png'),
+  ('cory_rose',        'cory',     '玫瑰沙', '#C9918B', 'base.png')
 on conflict (id) do update set
   species_id = excluded.species_id,
   variant_label = excluded.variant_label,
   color_hex = excluded.color_hex,
   asset_filename = excluded.asset_filename;
+
+-- Retained species had an earlier F5 palette. Remove those superseded rows
+-- after the approved variants above have been upserted.
+delete from public.fish_variants
+where species_id in (
+  'goldfish', 'guppy', 'betta', 'angel', 'koi', 'discus',
+  'neon', 'zebra', 'swordtail', 'molly', 'barb', 'cory'
+)
+and asset_filename <> 'base.png';
